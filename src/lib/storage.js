@@ -11,7 +11,8 @@ function sanitizeTodo(t) {
       done: Boolean(t.done),
       addedAt: typeof t.addedAt === 'string' ? t.addedAt : null,
       completedAt: typeof t.completedAt === 'string' ? t.completedAt : null,
-      kind: t.kind === 'recurring' ? 'recurring' : 'single'
+      kind: ['single', 'recurring', 'daily'].includes(t.kind) ? t.kind : 'single',
+      slug: typeof t.slug === 'string' ? t.slug : null
     }
   }
   return null

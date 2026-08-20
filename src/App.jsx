@@ -12,6 +12,8 @@ import { dayTodos } from './lib/tasks'
 import { nowStamp, todayISO } from './lib/dates'
 import { uid } from './lib/uid'
 
+const DAILY_API = 'https://alfa-leetcode-api.onrender.com/daily'
+
 function mutateDay(prev, date, fn) {
   const next = { ...prev }
   const day = { todos: [...(next[date]?.todos ?? [])], recurring: { ...(next[date]?.recurring ?? {}) } }
@@ -30,6 +32,8 @@ export default function App() {
   const [recurring, setRecurring] = useState([])
   const [selected, setSelected] = useState(null)
   const [addingTask, setAddingTask] = useState(false)
+  const [daily, setDaily] = useState({ status: 'loading' })
+  const [dailyTick, setDailyTick] = useState(0)
 
   useEffect(() => {
     const data = loadAll()
@@ -37,8 +41,59 @@ export default function App() {
     setRecurring(data.recurring)
   }, [])
 
+  useEffect(() => {
+    let alive = true
+    setDaily({ status: 'loading' })
+    fetch(DAILY_API)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((data) => {
+        if (!alive) return
+        const diff = String(data.difficulty ?? '').toUpperCase()
+        if (!['EASY', 'MEDIUM', 'HARD'].includes(diff)) throw new Error('bad difficulty')
+        setDaily({ status: 'ok', title: data.questionTitle, slug: data.titleSlug, difficulty: diff, date: data.date })
+        ensureDailyTask(data.questionTitle, data.titleSlug)
+      })
+      .catch(() => {
+        if (alive) setDaily({ status: 'error' })
+      })
+    return () => {
+      alive = false
+    }
+  }, [dailyTick])
+
   const today = todayISO()
   const editable = (date) => date === today
+
+  function ensureDailyTask(title, slug) {
+    setDays((prev) => {
+      const next = { ...prev }
+      const day = { todos: [...(next[today]?.todos ?? [])], recurring: { ...(next[today]?.recurring ?? {}) } }
+      const idx = day.todos.findIndex((t) => t.kind === 'daily')
+      if (idx !== -1) {
+        const todo = { ...day.todos[idx] }
+        if (todo.slug !== slug) {
+          todo.text = title
+          todo.slug = slug
+          todo.done = false
+          todo.completedAt = null
+        }
+        day.todos[idx] = todo
+      } else {
+        day.todos.push({
+          id: uid(),
+          slug,
+          text: title,
+          done: false,
+          addedAt: nowStamp(),
+          completedAt: null,
+          kind: 'daily'
+        })
+      }
+      next[today] = day
+      saveDays(next)
+      return next
+    })
+  }
 
   const todayTodos = useMemo(() => dayTodos(today, days[today], recurring), [today, days, recurring])
   const list = useMemo(
@@ -49,6 +104,13 @@ export default function App() {
   const { current, longest } = useMemo(() => computeStreaks(list), [list])
   const { totalAdded, totalDone, activeDays } = useMemo(() => computeTotals(list), [list])
   const successRate = totalAdded > 0 ? Math.round((totalDone / totalAdded) * 100) : 0
+
+  const dailyTask = todayTodos.find((t) => t.kind === 'daily')
+  const dailyDone = dailyTask?.done ?? false
+
+  function toggleDaily() {
+    if (dailyTask) handleToggle(today, dailyTask)
+  }
 
   function handleAddTask(payload) {
     if (payload.kind === 'recurring') {
@@ -78,7 +140,7 @@ export default function App() {
   }
 
   function handleToggle(date, item) {
-    if (item.kind === 'single') {
+    if (item.kind !== 'recurring') {
       setDays((prev) =>
         mutateDay(prev, date, (day) => {
           const idx = day.todos.findIndex((t) => t.id === item.id)
@@ -103,6 +165,8 @@ export default function App() {
   }
 
   function handleDelete(date, item) {
+    if (item.kind === 'daily') return
+
     if (item.kind === 'single') {
       setDays((prev) =>
         mutateDay(prev, date, (day) => {
@@ -159,7 +223,15 @@ export default function App() {
         <main className="flex flex-col gap-8">
           <StatsBar current={current} longest={longest} activeDays={activeDays} successRate={successRate} />
 
-          <DailyProblem />
+          <DailyProblem
+            status={daily.status}
+            title={daily.title}
+            difficulty={daily.difficulty}
+            date={daily.date}
+            done={dailyDone}
+            onToggle={toggleDaily}
+            onRetry={() => setDailyTick((t) => t + 1)}
+          />
 
           <section className="dot-border p-4 md:p-5">
             <div className="mb-3 flex items-center justify-between">

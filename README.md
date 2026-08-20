@@ -20,7 +20,7 @@ A single-user, local-only productivity tracker with a strict "Nothing OS" aesthe
 - **Timestamps** — every task records when it was added and when it was completed (shown as `ADD 14:02` / `DONE 14:15`).
 - **Success Rate** — per-day and overall percentage of tasks completed out of all tasks added.
 - **Daily Modal** — click any day to inspect its tasks (read-only) or edit today's list.
-- **Problem of the Day** — fetches the real LeetCode Daily Challenge and shows only its difficulty (`EASY` / `MEDIUM` / `HARD`), no spoilers. Source: `alfa-leetcode-api.onrender.com/daily` (public API, CORS-open).
+- **Problem of the Day** — fetches the real LeetCode Daily Challenge and shows its title + difficulty (`EASY` / `MEDIUM` / `HARD`). The day's problem is auto-added to your task list as a permanent **POTD** task (no delete option); completing it flips the banner to **SOLVED ✓**. Source: `alfa-leetcode-api.onrender.com/daily` (public API, CORS-open).
 - **Streak Tracker** — dot-matrix widgets for current streak, longest streak, active days, and overall success rate.
 - **Read-Only Past** — you can only add/complete/delete tasks on today's date. Past days are locked.
 

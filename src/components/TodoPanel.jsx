@@ -73,9 +73,15 @@ export default function TodoPanel({ todos, editable, onAddTask, onToggle, onDele
                 </span>
               )}
 
+              {t.kind === 'daily' && (
+                <span className="shrink-0 border border-dotted border-bone px-1.5 py-0.5 font-dot text-xs uppercase leading-none text-bone">
+                  POTD
+                </span>
+              )}
+
               <Status done={t.done} completedAt={t.completedAt} />
 
-              {editable && (
+              {editable && t.kind !== 'daily' && (
                 <button
                   onClick={() => onDelete(t)}
                   aria-label={`Delete ${t.text}`}
