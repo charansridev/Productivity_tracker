@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { todayISO, weekdayOf } from '../lib/dates'
+import { addDays, todayISO, weekdayOf } from '../lib/dates'
 import { PixelButton } from './ui'
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
@@ -39,6 +39,7 @@ function Field({ label, children }) {
 
 export default function AddTaskModal({ onAdd, onClose }) {
   const [text, setText] = useState('')
+  const [day, setDay] = useState('today')
   const [kind, setKind] = useState('single')
   const [freq, setFreq] = useState('daily')
   const [weekdays, setWeekdays] = useState([weekdayOf(todayISO())])
@@ -62,7 +63,14 @@ export default function AddTaskModal({ onAdd, onClose }) {
 
   function submit() {
     if (!valid) return
-    onAdd({ text: text.trim(), kind, frequency: freq, weekdays, dayOfMonth })
+    onAdd({
+      text: text.trim(),
+      kind,
+      frequency: freq,
+      weekdays,
+      dayOfMonth,
+      date: day === 'tomorrow' ? addDays(todayISO(), 1) : todayISO()
+    })
     onClose()
   }
 
@@ -106,6 +114,17 @@ export default function AddTaskModal({ onAdd, onClose }) {
               onChange={(e) => setText(e.target.value)}
               placeholder="E.G. RUN 5K"
               className="sharp min-w-0 border border-smoke-2 bg-black px-3 py-2 font-body text-sm text-bone outline-none transition-colors placeholder:text-smoke-3 focus:border-bone"
+            />
+          </Field>
+
+          <Field label="SCHEDULED FOR">
+            <Segment
+              options={[
+                { value: 'today', label: 'TODAY' },
+                { value: 'tomorrow', label: 'TOMORROW' }
+              ]}
+              value={day}
+              onChange={setDay}
             />
           </Field>
 

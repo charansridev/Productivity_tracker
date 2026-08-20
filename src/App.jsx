@@ -60,6 +60,7 @@ export default function App() {
             frequency: payload.frequency,
             weekdays: payload.weekdays,
             dayOfMonth: payload.dayOfMonth,
+            startDate: payload.date,
             createdAt: nowStamp()
           }
         ]
@@ -68,7 +69,7 @@ export default function App() {
       })
     } else {
       setDays((prev) =>
-        mutateDay(prev, today, (day) => {
+        mutateDay(prev, payload.date, (day) => {
           day.todos.push({ id: uid(), text: payload.text, done: false, addedAt: nowStamp(), completedAt: null, kind: 'single' })
         })
       )

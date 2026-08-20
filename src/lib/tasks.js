@@ -3,6 +3,7 @@ import { toDate, weekdayOf } from './dates'
 const WEEKDAY_SHORT = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
 export function isScheduled(def, iso) {
+  if (def.startDate && iso < def.startDate) return false
   if (def.frequency === 'weekly') return def.weekdays.includes(weekdayOf(iso))
   if (def.frequency === 'monthly') return toDate(iso).getDate() === def.dayOfMonth
   return true

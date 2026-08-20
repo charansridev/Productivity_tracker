@@ -66,6 +66,7 @@ function sanitizeRecurring(raw) {
             ? [...new Set(d.weekdays)].filter((n) => Number.isInteger(n) && n >= 0 && n <= 6)
             : [],
           dayOfMonth: Number.isInteger(d.dayOfMonth) && d.dayOfMonth >= 1 && d.dayOfMonth <= 31 ? d.dayOfMonth : 1,
+          startDate: typeof d.startDate === 'string' ? d.startDate : null,
           createdAt: typeof d.createdAt === 'string' ? d.createdAt : null
         })
       }

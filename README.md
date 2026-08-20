@@ -14,6 +14,7 @@ A single-user, local-only productivity tracker with a strict "Nothing OS" aesthe
   | 3     | 3     | `#A6A6A6` (light grey) |
   | 4     | 4+    | `#EA1514` (solid red) |
 - **Add Task Popup** — a minimalist "ADD TASK" dialog to create **single-time** or **recurring** tasks.
+- **Schedule Ahead (Tomorrow)** — pick **TODAY** or **TOMORROW** when adding. Single tasks land on the chosen day; recurring tasks start appearing from that day onward. One day ahead max.
 - **Recurring Tasks** — auto-scheduled on matching days: `DAILY`, `WEEKLY` (pick weekdays), or `MONTHLY` (pick day-of-month). Each day's instance is ticked off independently; completing it logs that day. Badges show the schedule (e.g. `M W F`).
 - **Todo List** — tasks for today with timestamps; tick them off when finished to log them into the grid.
 - **Timestamps** — every task records when it was added and when it was completed (shown as `ADD 14:02` / `DONE 14:15`).
@@ -100,12 +101,13 @@ Recurring definitions:
     "frequency": "weekly",
     "weekdays": [1, 3, 5],
     "dayOfMonth": 1,
+    "startDate": "2026-08-20",
     "createdAt": "2026-08-01T08:00:00"
   }
 ]
 ```
 
-The visible task list for any day is derived: single-time todos plus an instance for every recurring definition scheduled that day. Legacy data saved as `{ activities: [...] }` is migrated automatically to completed todos on load.
+The visible task list for any day is derived: single-time todos plus an instance for every recurring definition scheduled that day (respecting `startDate`, when set). Legacy data saved as `{ activities: [...] }` is migrated automatically to completed todos on load.
 
 ## Design System
 
