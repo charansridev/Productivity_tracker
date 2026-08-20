@@ -1,5 +1,5 @@
 import { buildYearGrid, monthLabel } from '../lib/dates'
-import { completedCountFor, totalCountFor } from '../lib/storage'
+import { dayCounts } from '../lib/tasks'
 
 const LEVELS = ['#000000', '#1C1C1C', '#4A4A4A', '#A6A6A6', '#EA1514']
 
@@ -13,7 +13,7 @@ function levelFor(count) {
   return 4
 }
 
-export default function Heatmap({ logs, selected, onSelect }) {
+export default function Heatmap({ days, recurring, selected, onSelect }) {
   const { weeks, today } = buildYearGrid()
 
   const monthMarks = []
@@ -52,8 +52,7 @@ export default function Heatmap({ logs, selected, onSelect }) {
           {weeks.map((week, wi) => (
             <div key={wi} className="flex flex-col gap-[3px]">
               {week.map((iso) => {
-                const done = completedCountFor(logs, iso)
-                const total = totalCountFor(logs, iso)
+                const { done, total } = dayCounts(days, recurring, iso)
                 const level = levelFor(done)
                 const isToday = iso === today
                 const isSelected = iso === selected

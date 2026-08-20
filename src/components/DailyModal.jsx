@@ -3,7 +3,7 @@ import { longLabel, todayISO } from '../lib/dates'
 import { PixelButton } from './ui'
 import TodoPanel from './TodoPanel'
 
-export default function DailyModal({ date, todos, editable, onAdd, onToggle, onDelete, onClose }) {
+export default function DailyModal({ date, todos, editable, onAddTask, onToggle, onDelete, onClose }) {
   useEffect(() => {
     function onKey(e) {
       if (e.key === 'Escape') onClose()
@@ -42,11 +42,17 @@ export default function DailyModal({ date, todos, editable, onAdd, onToggle, onD
           </button>
         </div>
 
-        <TodoPanel todos={todos} editable={editable} onAdd={onAdd} onToggle={onToggle} onDelete={onDelete} />
+        <TodoPanel
+          todos={todos}
+          editable={editable}
+          onAddTask={onAddTask}
+          onToggle={onToggle}
+          onDelete={onDelete}
+        />
 
         <div className="mt-5 flex items-center justify-between border-t border-dotted border-smoke-2 pt-4">
           <span className="font-dot text-lg uppercase tracking-[0.2em] text-smoke-3">
-            {editable ? 'TASKS LOG INTO THE GRID ON COMPLETE' : (
+            {editable ? 'COMPLETE TASKS TO LOG THEM' : (
               <span className="flex items-center gap-2">
                 <span className="inline-block h-2 w-2 bg-smoke-3" />
                 LOCKED

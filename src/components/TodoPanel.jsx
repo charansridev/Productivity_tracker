@@ -1,4 +1,3 @@
-import { useRef, useState } from 'react'
 import { timeHM } from '../lib/dates'
 import { PixelButton } from './ui'
 
@@ -25,57 +24,32 @@ function Status({ done, completedAt }) {
   )
 }
 
-export default function TodoPanel({ todos, editable, onAdd, onToggle, onDelete }) {
-  const [draft, setDraft] = useState('')
-  const inputRef = useRef(null)
-
-  function add() {
-    const text = draft.trim()
-    if (!text) return
-    setDraft('')
-    onAdd(text)
-  }
-
+export default function TodoPanel({ todos, editable, onAddTask, onToggle, onDelete }) {
   const doneCount = todos.filter((t) => t.done).length
   const rate = todos.length > 0 ? Math.round((doneCount / todos.length) * 100) : 0
 
   return (
     <div className="flex flex-col gap-4">
       {editable && (
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            add()
-          }}
-        >
-          <input
-            ref={inputRef}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="ADD A TASK..."
-            className="sharp min-w-0 flex-1 border border-smoke-2 bg-black px-3 py-2 font-body text-sm text-bone outline-none transition-colors placeholder:text-smoke-3 focus:border-bone"
-          />
-          <PixelButton variant="solid" type="submit" disabled={!draft.trim()}>
-            ADD
-          </PixelButton>
-        </form>
+        <PixelButton variant="solid" onClick={onAddTask} className="w-full justify-center">
+          + ADD TASK
+        </PixelButton>
       )}
 
       {todos.length === 0 ? (
         <p className="py-6 text-center font-dot text-lg uppercase tracking-[0.2em] text-smoke-3">
-          {editable ? 'NO TASKS YET — ADD ONE ABOVE' : 'NOTHING LOGGED THIS DAY'}
+          {editable ? 'NO TASKS — HIT "ADD TASK" ABOVE' : 'NOTHING LOGGED THIS DAY'}
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {todos.map((t, i) => (
+          {todos.map((t) => (
             <li
-              key={i}
+              key={t.id}
               className={`flex items-center gap-3 border border-dotted py-2 pl-2 pr-1 ${
                 t.done ? 'border-smoke-1' : 'border-smoke-2'
               }`}
             >
-              <Checkbox done={t.done} editable={editable} onClick={() => onToggle(i)} />
+              <Checkbox done={t.done} editable={editable} onClick={() => onToggle(t)} />
 
               <div className="min-w-0 flex-1">
                 <p
@@ -93,12 +67,19 @@ export default function TodoPanel({ todos, editable, onAdd, onToggle, onDelete }
                 </div>
               </div>
 
+              {t.kind === 'recurring' && (
+                <span className="shrink-0 border border-dotted border-accent px-1.5 py-0.5 font-dot text-xs uppercase leading-none text-accent">
+                  {t.schedule}
+                </span>
+              )}
+
               <Status done={t.done} completedAt={t.completedAt} />
 
               {editable && (
                 <button
-                  onClick={() => onDelete(i)}
+                  onClick={() => onDelete(t)}
                   aria-label={`Delete ${t.text}`}
+                  title={t.kind === 'recurring' ? 'Remove recurring task everywhere' : 'Delete task'}
                   className="sharp px-1.5 py-0.5 font-dot text-base leading-none text-smoke-3 transition-colors hover:border hover:border-accent hover:text-accent"
                 >
                   ✕

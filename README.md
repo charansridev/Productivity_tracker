@@ -13,7 +13,9 @@ A single-user, local-only productivity tracker with a strict "Nothing OS" aesthe
   | 2     | 2     | `#4A4A4A` (mid grey) |
   | 3     | 3     | `#A6A6A6` (light grey) |
   | 4     | 4+    | `#EA1514` (solid red) |
-- **Todo List** — add tasks for today with a timestamp; tick them off when finished to log them into the grid.
+- **Add Task Popup** — a minimalist "ADD TASK" dialog to create **single-time** or **recurring** tasks.
+- **Recurring Tasks** — auto-scheduled on matching days: `DAILY`, `WEEKLY` (pick weekdays), or `MONTHLY` (pick day-of-month). Each day's instance is ticked off independently; completing it logs that day. Badges show the schedule (e.g. `M W F`).
+- **Todo List** — tasks for today with timestamps; tick them off when finished to log them into the grid.
 - **Timestamps** — every task records when it was added and when it was completed (shown as `ADD 14:02` / `DONE 14:15`).
 - **Success Rate** — per-day and overall percentage of tasks completed out of all tasks added.
 - **Daily Modal** — click any day to inspect its tasks (read-only) or edit today's list.
@@ -24,7 +26,7 @@ A single-user, local-only productivity tracker with a strict "Nothing OS" aesthe
 
 - **Frontend:** React 18 + Vite + Tailwind CSS 3
 - **Fonts:** VT323 (dot-matrix) + Inter (body) via Google Fonts
-- **Storage:** browser `localStorage` under key `nothing_productivity.logs.v1`
+- **Storage:** browser `localStorage` under keys `nothing_productivity.logs.v1` (days) and `nothing_productivity.recurring.v1` (recurring definitions)
 - **No backend, no MongoDB** — single-user local tool
 
 ## Getting Started
@@ -59,31 +61,51 @@ npm run preview
     ├── lib/
     │   ├── dates.js         # ISO date/timestamp helpers + year grid builder
     │   ├── storage.js       # localStorage load/save/sanitize + old-format migration
-    │   └── streaks.js       # current/longest streak + totals
+    │   ├── tasks.js         # recurring scheduling + derived per-day task list
+    │   ├── streaks.js       # current/longest streak + totals
+    │   └── uid.js           # id generator
     └── components/
         ├── ui.jsx           # PixelButton, Panel, Tag atoms
         ├── Heatmap.jsx      # year grid
         ├── StatsBar.jsx     # streak + success-rate widgets
-        ├── TodoPanel.jsx    # add/toggle/delete tasks + timestamps + success rate
+        ├── TodoPanel.jsx    # task list + timestamps + success rate
+        ├── AddTaskModal.jsx # single/recurring task creation popup
         └── DailyModal.jsx   # per-day view (editable today, read-only past)
 ```
 
 ## Data Shape
 
-Stored as a JSON object in `localStorage`, keyed by ISO date. Each day holds an array of timestamped todos:
+Two keys in `localStorage`: per-day entries, plus the global recurring task definitions.
+
+Per-day entries, keyed by ISO date. `todos` holds single-time tasks; `recurring` maps a recurring task id to the timestamp it was completed that day:
 
 ```json
 {
   "2026-08-20": {
     "todos": [
-      { "text": "shipped feature", "done": true,  "addedAt": "2026-08-20T09:12:40", "completedAt": "2026-08-20T11:02:15" },
-      { "text": "run 5k",          "done": false, "addedAt": "2026-08-20T14:30:05", "completedAt": null }
-    ]
+      { "id": "s1", "text": "run 5k", "done": false, "addedAt": "2026-08-20T14:30:05", "completedAt": null, "kind": "single" }
+    ],
+    "recurring": { "r1": "2026-08-20T11:02:15" }
   }
 }
 ```
 
-Legacy data saved as `{ activities: [...] }` is migrated automatically to completed todos on load.
+Recurring definitions:
+
+```json
+[
+  {
+    "id": "r1",
+    "text": "meditate",
+    "frequency": "weekly",
+    "weekdays": [1, 3, 5],
+    "dayOfMonth": 1,
+    "createdAt": "2026-08-01T08:00:00"
+  }
+]
+```
+
+The visible task list for any day is derived: single-time todos plus an instance for every recurring definition scheduled that day. Legacy data saved as `{ activities: [...] }` is migrated automatically to completed todos on load.
 
 ## Design System
 

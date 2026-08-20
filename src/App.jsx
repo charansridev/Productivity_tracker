@@ -3,68 +3,138 @@ import Heatmap from './components/Heatmap'
 import DailyModal from './components/DailyModal'
 import StatsBar from './components/StatsBar'
 import TodoPanel from './components/TodoPanel'
+import AddTaskModal from './components/AddTaskModal'
 import { Tag } from './components/ui'
-import { loadAll, saveAll, toList } from './lib/storage'
+import { loadAll, saveDays, saveRecurring } from './lib/storage'
 import { computeStreaks, computeTotals } from './lib/streaks'
+import { dayTodos } from './lib/tasks'
 import { nowStamp, todayISO } from './lib/dates'
+import { uid } from './lib/uid'
 
 function mutateDay(prev, date, fn) {
   const next = { ...prev }
-  const day = { todos: [...(next[date]?.todos ?? [])] }
-  fn(day.todos)
-  if (day.todos.length > 0) {
+  const day = { todos: [...(next[date]?.todos ?? [])], recurring: { ...(next[date]?.recurring ?? {}) } }
+  fn(day)
+  if (day.todos.length > 0 || Object.keys(day.recurring).length > 0) {
     next[date] = day
   } else {
     delete next[date]
   }
-  saveAll(next)
+  saveDays(next)
   return next
 }
 
 export default function App() {
-  const [logs, setLogs] = useState({})
+  const [days, setDays] = useState({})
+  const [recurring, setRecurring] = useState([])
   const [selected, setSelected] = useState(null)
+  const [addingTask, setAddingTask] = useState(false)
 
   useEffect(() => {
-    setLogs(loadAll())
+    const data = loadAll()
+    setDays(data.days)
+    setRecurring(data.recurring)
   }, [])
 
   const today = todayISO()
-  const list = useMemo(() => toList(logs), [logs])
+  const editable = (date) => date === today
+
+  const todayTodos = useMemo(() => dayTodos(today, days[today], recurring), [today, days, recurring])
+  const list = useMemo(
+    () => Object.keys(days).map((date) => ({ date, todos: dayTodos(date, days[date], recurring) })),
+    [days, recurring]
+  )
+
   const { current, longest } = useMemo(() => computeStreaks(list), [list])
   const { totalAdded, totalDone, activeDays } = useMemo(() => computeTotals(list), [list])
   const successRate = totalAdded > 0 ? Math.round((totalDone / totalAdded) * 100) : 0
 
-  const todayTodos = logs[today]?.todos ?? []
-
-  function handleAdd(date, text) {
-    setLogs((prev) =>
-      mutateDay(prev, date, (todos) => {
-        todos.push({ text, done: false, addedAt: nowStamp(), completedAt: null })
+  function handleAddTask(payload) {
+    if (payload.kind === 'recurring') {
+      setRecurring((prev) => {
+        const next = [
+          ...prev,
+          {
+            id: uid(),
+            text: payload.text,
+            frequency: payload.frequency,
+            weekdays: payload.weekdays,
+            dayOfMonth: payload.dayOfMonth,
+            createdAt: nowStamp()
+          }
+        ]
+        saveRecurring(next)
+        return next
       })
-    )
+    } else {
+      setDays((prev) =>
+        mutateDay(prev, today, (day) => {
+          day.todos.push({ id: uid(), text: payload.text, done: false, addedAt: nowStamp(), completedAt: null, kind: 'single' })
+        })
+      )
+    }
   }
 
-  function handleToggle(date, index) {
-    setLogs((prev) =>
-      mutateDay(prev, date, (todos) => {
-        const todo = { ...todos[index] }
-        todo.done = !todo.done
-        todo.completedAt = todo.done ? nowStamp() : null
-        todos[index] = todo
-      })
-    )
+  function handleToggle(date, item) {
+    if (item.kind === 'single') {
+      setDays((prev) =>
+        mutateDay(prev, date, (day) => {
+          const idx = day.todos.findIndex((t) => t.id === item.id)
+          if (idx === -1) return
+          const todo = { ...day.todos[idx] }
+          todo.done = !todo.done
+          todo.completedAt = todo.done ? nowStamp() : null
+          day.todos[idx] = todo
+        })
+      )
+    } else {
+      setDays((prev) =>
+        mutateDay(prev, date, (day) => {
+          if (day.recurring[item.recurringId]) {
+            delete day.recurring[item.recurringId]
+          } else {
+            day.recurring[item.recurringId] = nowStamp()
+          }
+        })
+      )
+    }
   }
 
-  function handleDelete(date, index) {
-    setLogs((prev) =>
-      mutateDay(prev, date, (todos) => {
-        todos.splice(index, 1)
-      })
-    )
-  }
+  function handleDelete(date, item) {
+    if (item.kind === 'single') {
+      setDays((prev) =>
+        mutateDay(prev, date, (day) => {
+          day.todos = day.todos.filter((t) => t.id !== item.id)
+        })
+      )
+      return
+    }
 
-  const editable = (date) => date === today
+    if (!window.confirm('Remove this recurring task everywhere?')) return
+    setRecurring((prev) => {
+      const next = prev.filter((d) => d.id !== item.recurringId)
+      saveRecurring(next)
+      return next
+    })
+    setDays((prev) => {
+      const next = { ...prev }
+      let changed = false
+      for (const d of Object.keys(next)) {
+        if (next[d].recurring && next[d].recurring[item.recurringId]) {
+          const day = { todos: [...next[d].todos], recurring: { ...next[d].recurring } }
+          delete day.recurring[item.recurringId]
+          if (day.todos.length > 0 || Object.keys(day.recurring).length > 0) {
+            next[d] = day
+          } else {
+            delete next[d]
+          }
+          changed = true
+        }
+      }
+      if (changed) saveDays(next)
+      return next
+    })
+  }
 
   return (
     <div className="min-h-screen bg-void text-bone">
@@ -75,8 +145,8 @@ export default function App() {
             NOTHING<span className="text-accent">//</span>PRODUCTIVITY
           </h1>
           <p className="mt-3 max-w-xl font-body text-sm leading-relaxed text-smoke-3">
-            Add tasks below, tick them off when done. Completed tasks light up the grid; streaks and success rate
-            track your run.
+            Add single-time or recurring tasks, tick them off when done. Completed tasks light up the grid; streaks
+            and success rate track your run.
           </p>
           <div className="mt-4 inline-flex items-center gap-2 dot-border px-3 py-1.5">
             <span className="h-2 w-2 bg-accent" />
@@ -94,7 +164,7 @@ export default function App() {
                 CLICK A DAY TO VIEW
               </span>
             </div>
-            <Heatmap logs={logs} selected={selected} onSelect={setSelected} />
+            <Heatmap days={days} recurring={recurring} selected={selected} onSelect={setSelected} />
           </section>
 
           <section className="dot-border p-4 md:p-5">
@@ -105,9 +175,9 @@ export default function App() {
             <TodoPanel
               todos={todayTodos}
               editable
-              onAdd={(text) => handleAdd(today, text)}
-              onToggle={(i) => handleToggle(today, i)}
-              onDelete={(i) => handleDelete(today, i)}
+              onAddTask={() => setAddingTask(true)}
+              onToggle={(item) => handleToggle(today, item)}
+              onDelete={(item) => handleDelete(today, item)}
             />
           </section>
         </main>
@@ -118,14 +188,16 @@ export default function App() {
         </footer>
       </div>
 
+      {addingTask && <AddTaskModal onAdd={handleAddTask} onClose={() => setAddingTask(false)} />}
+
       {selected && (
         <DailyModal
           date={selected}
-          todos={logs[selected]?.todos ?? []}
+          todos={dayTodos(selected, days[selected], recurring)}
           editable={editable(selected)}
-          onAdd={(text) => handleAdd(selected, text)}
-          onToggle={(i) => handleToggle(selected, i)}
-          onDelete={(i) => handleDelete(selected, i)}
+          onAddTask={() => setAddingTask(true)}
+          onToggle={(item) => handleToggle(selected, item)}
+          onDelete={(item) => handleDelete(selected, item)}
           onClose={() => setSelected(null)}
         />
       )}
