@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background: #000000;
+  }
+
+  body {
+    margin: 0;
+    background: #000000;
+    color: #ffffff;
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: #ea1514;
+    color: #000000;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #000000;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #4a4a4a;
+    border: 1px dotted #a6a6a6;
+  }
+}
+
+@layer components {
+  .dot-border {
+    border: 1px dotted #333333;
+  }
+
+  .dot-border-light {
+    border: 1px dotted #a6a6a6;
+  }
+
+  .dot-border-accent {
+    border: 1px dotted #ea1514;
+  }
+
+  .panel {
+    @apply dot-border bg-black;
+  }
+
+  .sharp {
+    border-radius: 0 !important;
+  }
+
+  .heat-cell:hover {
+    outline: 1px dotted #a6a6a6 !important;
+    outline-offset: 1px !important;
+  }
+
+  .heat-selected {
+    outline: 1px dotted #ffffff !important;
+    outline-offset: 1px !important;
+  }
+
+  .heat-today {
+    outline: 1px dotted #ea1514 !important;
+    outline-offset: 1px !important;
+  }
+
+  .font-dot {
+    font-family: 'VT323', monospace;
+    letter-spacing: 0.02em;
+  }
+
+  .stat-number {
+    font-family: 'VT323', monospace;
+    line-height: 1;
+  }
+}
