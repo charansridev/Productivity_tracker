@@ -4,6 +4,7 @@ import DailyModal from './components/DailyModal'
 import StatsBar from './components/StatsBar'
 import TodoPanel from './components/TodoPanel'
 import AddTaskModal from './components/AddTaskModal'
+import DailyProblem from './components/DailyProblem'
 import { Tag } from './components/ui'
 import { loadAll, saveDays, saveRecurring } from './lib/storage'
 import { computeStreaks, computeTotals } from './lib/streaks'
@@ -157,6 +158,8 @@ export default function App() {
 
         <main className="flex flex-col gap-8">
           <StatsBar current={current} longest={longest} activeDays={activeDays} successRate={successRate} />
+
+          <DailyProblem />
 
           <section className="dot-border p-4 md:p-5">
             <div className="mb-3 flex items-center justify-between">
